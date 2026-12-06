@@ -97,10 +97,10 @@ def shuffled_picture_order() -> list[int]:
     return order
 
 
-def praise_response() -> dict:
+def praise_response(word: str) -> dict:
     praise = random.choice(('أحسنت! شاباش!', 'ما شاء الله! بہت خوب!', 'بارك الله فيك! شاباش!', 'رائع! بہت اچھا!'))
     return {'type': 'response.create', 'response': {'instructions':
-            f"In a warm natural voice, say exactly: {praise} Say nothing else."}}
+            f"In a warm natural voice, say exactly: {praise} {word}. Say nothing else."}}
 
 
 def session_update(names: list[str]) -> dict:
@@ -108,7 +108,7 @@ def session_update(names: list[str]) -> dict:
 Urdu is the primary language: speak naturally and briefly in Pakistani Urdu (اردو), not Pashto or any other regional language. Use everyday Urdu vocabulary and pronunciation; Arabic is for the vocabulary questions, answers, and praise. A short English phrase like “very good” is fine occasionally, but do not translate every instruction into English. Never compete, rank, scold, time, or penalize the children. Be kind about uncertain answers. Use neutral Arabic praise such as بارك الله فيك or Urdu شاباش if a child's gender is unknown.
 Begin by asking in Urdu “السلام علیکم! ہمارے ساتھ آج کون کون ہے؟ اپنے نام بتائیے۔” Listen naturally and collect the names of one, two, or three children. Ask whether anyone else is playing if this is unclear, and wait for their response; never assume any particular names or number of children. When the names are known call set_players with exactly the names spoken, in their spoken order. Use those names during the lesson and honor corrections through set_players. After setting names, ask in Urdu whether they want آسان or مشکل; when they answer call choose_difficulty.
 The app knows the picture and checks answers. You do not know the hidden word until the child answers incorrectly or asks for a hint; do not guess it. Do not reveal the answer when introducing a picture or asking the first question. Always ask the named child the Arabic question supplied in the tool's question field: “ما هذا؟” for masculine nouns or “ما هذه؟” for feminine nouns. You may add a short Urdu prompt such as “اب بتاؤ”. Do not name, translate, spell, or hint at the object before the child has tried or explicitly asked for help. Then wait for their answer. Do not assume they answered before hearing them.
-For each spoken answer call submit_answer with what was said in Arabic script or Latin transliteration. The tool is authoritative about correctness. One correct answer is enough in both modes. When correct, give brief, varied praise such as أحسنت, شاباش, or very good. Do not repeat the answer and do not ask the child to repeat it. Do not announce that the picture is changing or has changed. After the praise stop speaking and wait: the app will advance automatically and prompt you to ask the next question. If the answer is wrong, use the tool's hint to gently pronounce the correct Arabic word, then invite the same child to try again. If the child asks for help before answering, call get_hint and use its hint. If you did not hear clearly, ask in Urdu for a repeat rather than assuming the child is wrong. Easy accepts the word alone; hard asks for the full phrase with the tool's demonstrative, هذا for masculine or هذه for feminine. Speak Arabic clearly.
+For each spoken answer call submit_answer with what was said in Arabic script or Latin transliteration. The tool is authoritative about correctness. One correct answer is enough in both modes. When correct, give brief praise and say the object's Arabic name once so the children can learn it. Do not ask the child to repeat it. Do not announce that the picture is changing or has changed. After speaking stop and wait: the app will advance automatically and prompt you to ask the next question. If the answer is wrong, use the tool's hint to gently pronounce the correct Arabic word, then invite the same child to try again. If the child asks for help before answering, call get_hint and use its hint. If you did not hear clearly, ask in Urdu for a repeat rather than assuming the child is wrong. Easy accepts the word alone; hard asks for the full phrase with the tool's demonstrative, هذا for masculine or هذه for feminine. Speak Arabic clearly.
 When the lesson pictures are finished, celebrate together and ask whether they want to play again or go home. If they say again call play_again and ask difficulty again. If they ask to go home or stop, call go_home. Do not request clicks, keys, or gestures. Avoid invented game state; tools tell you which picture is currently visible.'''
     tools = [
         {'type': 'function', 'name': 'set_players', 'description': 'Set or correct the one to three children’s spoken names in order.', 'parameters': {'type': 'object', 'properties': {'names': {'type': 'array', 'minItems': 1, 'maxItems': 3, 'items': {'type': 'string'}}}, 'required': ['names']}},
@@ -260,7 +260,7 @@ class ArabicTutorWorker(QThread):
             if self.state.stage == 'home':
                 self.go_home.emit()
             elif calls:
-                self._send(praise_response() if self.state.stage == 'awaiting_advance' else {'type': 'response.create'})
+                self._send(praise_response(self.state.snapshot()['word']) if self.state.stage == 'awaiting_advance' else {'type': 'response.create'})
             elif self.state.stage == 'awaiting_advance':
                 threading.Thread(target=self._advance_after_speech, daemon=True).start()
             else:

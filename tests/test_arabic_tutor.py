@@ -188,7 +188,7 @@ class ArabicTutorTests(unittest.TestCase):
         self.assertEqual(worker._send.call_args_list[0].args[0]['item']['call_id'], 'c1')
         self.assertEqual(worker._send.call_args_list[1].args[0]['type'], 'response.create')
 
-    def test_correct_answer_requests_brief_praise_only(self):
+    def test_correct_answer_speaks_current_word_before_advancing(self):
         worker = ArabicTutorWorker(['Amna'])
         worker.state.order = list(range(6))
         worker.state.apply('choose_difficulty', {'difficulty': 'easy'})
@@ -199,6 +199,20 @@ class ArabicTutorTests(unittest.TestCase):
         self.assertEqual(worker.state.stage, 'awaiting_advance')
         prompt = worker._send.call_args_list[-1].args[0]['response']['instructions'].lower()
         self.assertIn('nothing else', prompt)
+        self.assertEqual(prompt.count('كتاب'), 1)
+        self.assertNotIn('قلم', prompt)
+
+    def test_feminine_answer_speaks_its_own_word(self):
+        fan = next(i for i, item in enumerate(TUTOR_ITEMS) if item.picture == 'fan')
+        worker = ArabicTutorWorker(['Amna'])
+        worker.state.order = [fan, 0]
+        worker.state.apply('choose_difficulty', {'difficulty': 'easy'})
+        worker._send = Mock()
+        worker._event({'type': 'response.done', 'response': {'output': [
+            {'type': 'function_call', 'name': 'submit_answer', 'call_id': 'c2',
+             'arguments': '{"answer":"مروحة"}'}]}})
+        prompt = worker._send.call_args_list[-1].args[0]['response']['instructions']
+        self.assertIn('مروحة', prompt)
         self.assertNotIn('كتاب', prompt)
 
     def test_easy_picture_does_not_display_the_answer(self):
